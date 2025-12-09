@@ -4,7 +4,7 @@ API sederhana berbasis Bun yang membungkus perintah CLI `qwen` sehingga bisa dia
 
 ## Prasyarat
 - [Bun](https://bun.sh/) terpasang.
-- CLI `qwen` sudah tersedia di PATH (mis. `qwen -h` berjalan tanpa error).
+- CLI [qwen](https://github.com/QwenLM/qwen-code) sudah tersedia di PATH (mis. `qwen -h` berjalan tanpa error).
   - Jika belum terpasang, server akan merespons 503 dengan pesan agar menginstal `qwen` terlebih dahulu.
 
 ## Konfigurasi environment
