@@ -11,10 +11,11 @@ const ENV_PORT = Number.parseInt(process.env.PORT || "", 10);
 const PORT = Number.isFinite(ENV_PORT) ? ENV_PORT : 8080;
 const DEFAULT_SYSTEM_ROLE = process.env.SYSTEM_ROLE?.trim();
 const DEFAULT_MODEL = process.env.MODEL?.trim() || "qwen-code-v1";
-const QWEN_AVAILABLE = (() => {
+function checkQwenAvailable(): boolean {
   const result = Bun.spawnSync(["which", "qwen"]);
   return result.success;
-})();
+}
+const DEFAULT_QWEN_AVAILABLE = checkQwenAvailable();
 
 function getClientIp(req: Request): string {
   const forwardedFor = req.headers.get("x-forwarded-for");
@@ -82,10 +83,21 @@ function jsonResponse(status: number, body: Record<string, unknown>): Response {
   });
 }
 
-const server = Bun.serve({
-  port: PORT,
-  hostname: HOST,
-  async fetch(req) {
+type HandlerDeps = {
+  runQwen: typeof runQwenCode;
+  qwenAvailable: boolean;
+};
+
+function createHandler(
+  deps: Partial<HandlerDeps> = {},
+): (req: Request) => Promise<Response> {
+  const { runQwen, qwenAvailable } = {
+    runQwen: runQwenCode,
+    qwenAvailable: DEFAULT_QWEN_AVAILABLE,
+    ...deps,
+  };
+
+  return async function handler(req: Request): Promise<Response> {
     const startedAt = performance.now();
     const ip = getClientIp(req);
     const url = new URL(req.url);
@@ -93,7 +105,19 @@ const server = Bun.serve({
     const path = url.pathname;
     let response: Response;
     try {
-      if (!QWEN_AVAILABLE) {
+      if (method === "GET" && path === "/health") {
+        response = jsonResponse(200, {
+          status: "ok",
+          qwenAvailable,
+          host: HOST,
+          port: PORT,
+          defaultModel: DEFAULT_MODEL,
+          defaultSystemRole: DEFAULT_SYSTEM_ROLE ?? null,
+        });
+        return response;
+      }
+
+      if (!qwenAvailable) {
         response = jsonResponse(503, {
           error:
             "qwen CLI tidak ditemukan. Instal qwen CLI dan pastikan tersedia di PATH.",
@@ -136,7 +160,7 @@ const server = Bun.serve({
       const llmStartedAt = performance.now();
 
       try {
-        const output = await runQwenCode(prompt, systemRole, model);
+        const output = await runQwen(prompt, systemRole, model);
         const durationMs = performance.now() - llmStartedAt;
         response = jsonResponse(200, {
           prompt,
@@ -170,7 +194,15 @@ const server = Bun.serve({
         durationMs,
       });
     }
-  },
+  };
+}
+
+const server = Bun.serve({
+  port: PORT,
+  hostname: HOST,
+  fetch: createHandler(),
 });
 
 console.log(`API server listening on http://${HOST}:${server.port}`);
+
+export { createHandler, runQwenCode };

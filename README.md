@@ -16,6 +16,9 @@ SYSTEM_ROLE="Kamu adalah asisten AI umum. Jawab pertanyaan apa pun secara ringka
 MODEL=qwen-code-v1
 ```
 
+## Pembuat
+- Hasanudin H Syafaat — banghasan@gmail.com
+
 ## Menjalankan
 1) Instal dependensi (jika ada):
 ```bash
@@ -39,6 +42,9 @@ bun run dev
 ```
 
 ## Endpoint
+- `GET /health`
+  - Cek kesehatan server. Response: `{ "status": "ok", "qwenAvailable": true|false, "host": "...", "port": ..., "defaultModel": "...", "defaultSystemRole": "..." }`
+
 - `POST /generate`
   - Body JSON:
     - `prompt` (string, wajib): permintaan pengguna.
@@ -68,10 +74,15 @@ curl -X POST http://localhost:8080/generate \
   }'
 ```
 
-Jika berhasil, Anda akan mendapatkan output serupa:
+Contoh output sukses:
 ```json
 {
+  "prompt": "Tuliskan fungsi JavaScript untuk menjumlahkan dua angka.",
+  "model": "qwen-code-v1",
   "output": "function tambah(a, b) { return a + b; }\n",
-  "model": "qwen-code-v1"
+  "duration": {
+    "ms": 1234,
+    "desc": "0 menit 1 detik 234.000 milidetik"
+  }
 }
 ```
